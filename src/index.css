@@ -1,0 +1,130 @@
+@import url('https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "EB Garamond", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  /* Refined soft ivory palette — zero pure white (#fff) or pure black (#000) */
+  --color-ivory: #F4F1EA;
+  --color-ivory-soft: #F8F5EF;
+  --color-ivory-deep: #ECE8DF;
+  --color-ivory-well: #E5E0D5;
+  --color-hairline: #DCD6CA;
+  --color-hairline-strong: #C9C2B3;
+
+  /* Deep plum-charcoal graphite ink (replaces pure black) */
+  --color-ink: #232024;
+  --color-ink-secondary: #484349;
+  --color-ink-muted: #69626B;
+
+  /* Carmine-crimson accent with subtle magenta undertone (~5% darker than #c2410c) */
+  --color-accent: #9B1736;
+  --color-accent-hover: #7F122C;
+  --color-accent-soft: #F0E1E5;
+  --color-accent-border: #D4B0B9;
+}
+
+:root {
+  color-scheme: light;
+  background-color: #F4F1EA;
+  color: #232024;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: #F4F1EA;
+}
+
+body {
+  background-color: #F4F1EA;
+  color: #232024;
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+/* Custom scrollbars in soft ivory and carmine-magenta */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #ECE8DF;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(155, 23, 54, 0.24);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(155, 23, 54, 0.42);
+}
+
+/* 3D perspective stage utilities */
+.stage-perspective {
+  perspective: 1400px;
+  perspective-origin: 50% 42%;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+/* Subtle archival warmth without full-viewport SVG filter overhead */
+.ivory-grain {
+  position: relative;
+  background-color: #F4F1EA;
+}
+
+/* Custom range input styled cleanly in ivory & carmine */
+input[type="range"].ivory-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 999px;
+  background: #D5CFC2;
+  outline: none;
+}
+
+input[type="range"].ivory-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #9B1736;
+  border: 2px solid #F8F5EF;
+  box-shadow: 0 1px 4px rgba(35, 32, 36, 0.28);
+  cursor: pointer;
+  transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+input[type="range"].ivory-range::-webkit-slider-thumb:hover {
+  transform: scale(1.16);
+}
+
+input[type="range"].ivory-range::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #9B1736;
+  border: 2px solid #F8F5EF;
+  box-shadow: 0 1px 4px rgba(35, 32, 36, 0.28);
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

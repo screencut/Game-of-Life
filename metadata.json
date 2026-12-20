@@ -1,0 +1,8 @@
+{
+  "name": "Remix AUTOMATY KOMÓRKOWE 2",
+  "description": "Interaktywne studium automatów komórkowych i Gry w Życie Johna Conwaya z wizualizacją czasoprzestrzenną 3D, wyzwaniami naukowymi i archiwum okazów.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
