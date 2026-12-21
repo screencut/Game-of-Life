@@ -63,10 +63,9 @@ export default function App() {
   const vonNeumannParallaxX = useTransform(heroScrollProgress, [0, 1], [0, 48]);
   const conwayParallaxY = useTransform(heroScrollProgress, [0, 1], [0, -46]);
   const conwayParallaxScale = useTransform(heroScrollProgress, [0, 1], [1, 1.04]);
-  const plaqueOpacity = useTransform(heroScrollProgress, [0.03, 0.22], [0, 1]);
-  const plaqueY = useTransform(heroScrollProgress, [0.03, 0.22], [22, 0]);
 
   const [language, setLanguage] = useState<'pl' | 'en'>('en');
+  const [hasRevealedPlaques, setHasRevealedPlaques] = useState(false);
   const [theme] = useState<Theme>('light');
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
@@ -95,8 +94,13 @@ export default function App() {
   }, [language]);
 
   // Keep header completely transparent over Hero, softly frosted once scrolled (never with a border line)
+  // Also reveal pioneer desk nameplates almost immediately and keep them visible permanently once shown
   useEffect(() => {
-    const onScroll = () => setIsScrolled(window.scrollY > 36);
+    const onScroll = () => {
+      const y = window.scrollY;
+      setIsScrolled(y > 36);
+      if (y > 18) setHasRevealedPlaques(true);
+    };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -564,30 +568,38 @@ export default function App() {
                 className="absolute bottom-[-54px] left-[48%] -translate-x-1/2 h-[96%] lg:h-[98%] w-auto object-contain object-bottom origin-bottom z-20 will-change-transform"
               />
 
-              {/* Tiny antique desk nameplates gliding up gently on scroll beneath each pioneer */}
+              {/* Ornate antique desk nameplates — appear almost immediately on scroll and stay visible */}
               <motion.div
-                style={{ opacity: plaqueOpacity, y: plaqueY, x: ulamParallaxX }}
-                className="absolute bottom-3 left-[15%] lg:left-[17%] xl:left-[19%] -translate-x-1/2 z-30 will-change-transform"
+                initial={{ opacity: 0, y: 18 }}
+                animate={hasRevealedPlaques ? { opacity: 1, y: 0 } : { opacity: 0, y: 18 }}
+                transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+                style={{ x: ulamParallaxX }}
+                className="absolute bottom-3.5 left-[15%] lg:left-[17%] xl:left-[19%] -translate-x-1/2 z-30 will-change-transform"
               >
-                <span className="inline-flex items-center px-2.5 py-[2px] rounded-[2px] bg-[#F5EFE2]/95 border border-[#8E7958]/70 ring-1 ring-inset ring-[#CBB99B]/65 font-serif text-[11px] font-medium tracking-[0.07em] text-[#352A1E] shadow-[0_3px_10px_rgba(35,32,36,0.16)] whitespace-nowrap">
+                <span className="inline-flex items-center px-3.5 py-1 rounded-[3px] bg-[#F7F1E4] border border-[#7D6645]/85 ring-1 ring-inset ring-[#CBB99B]/80 font-serif text-[13.5px] font-semibold tracking-[0.06em] text-[#261D14] shadow-[0_4px_14px_rgba(35,32,36,0.22)] whitespace-nowrap">
                   S. Ulam
                 </span>
               </motion.div>
 
               <motion.div
-                style={{ opacity: plaqueOpacity, y: plaqueY }}
-                className="absolute bottom-3 left-[48%] -translate-x-1/2 z-30 will-change-transform"
+                initial={{ opacity: 0, y: 18 }}
+                animate={hasRevealedPlaques ? { opacity: 1, y: 0 } : { opacity: 0, y: 18 }}
+                transition={{ duration: 0.45, delay: 0.05, ease: [0.16, 1, 0.3, 1] }}
+                className="absolute bottom-3.5 left-[48%] -translate-x-1/2 z-30 will-change-transform"
               >
-                <span className="inline-flex items-center px-2.5 py-[2px] rounded-[2px] bg-[#F5EFE2]/95 border border-[#8E7958]/70 ring-1 ring-inset ring-[#CBB99B]/65 font-serif text-[11px] font-medium tracking-[0.07em] text-[#352A1E] shadow-[0_3px_10px_rgba(35,32,36,0.16)] whitespace-nowrap">
+                <span className="inline-flex items-center px-3.5 py-1 rounded-[3px] bg-[#F7F1E4] border border-[#7D6645]/85 ring-1 ring-inset ring-[#CBB99B]/80 font-serif text-[13.5px] font-semibold tracking-[0.06em] text-[#261D14] shadow-[0_4px_14px_rgba(35,32,36,0.22)] whitespace-nowrap">
                   J. Conway
                 </span>
               </motion.div>
 
               <motion.div
-                style={{ opacity: plaqueOpacity, y: plaqueY, x: vonNeumannParallaxX }}
-                className="absolute bottom-3 right-[8%] lg:right-[10%] xl:right-[11%] z-30 will-change-transform"
+                initial={{ opacity: 0, y: 18 }}
+                animate={hasRevealedPlaques ? { opacity: 1, y: 0 } : { opacity: 0, y: 18 }}
+                transition={{ duration: 0.45, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
+                style={{ x: vonNeumannParallaxX }}
+                className="absolute bottom-3.5 right-[7%] lg:right-[9%] xl:right-[10%] z-30 will-change-transform"
               >
-                <span className="inline-flex items-center px-2.5 py-[2px] rounded-[2px] bg-[#F5EFE2]/95 border border-[#8E7958]/70 ring-1 ring-inset ring-[#CBB99B]/65 font-serif text-[11px] font-medium tracking-[0.07em] text-[#352A1E] shadow-[0_3px_10px_rgba(35,32,36,0.16)] whitespace-nowrap">
+                <span className="inline-flex items-center px-3.5 py-1 rounded-[3px] bg-[#F7F1E4] border border-[#7D6645]/85 ring-1 ring-inset ring-[#CBB99B]/80 font-serif text-[13.5px] font-semibold tracking-[0.06em] text-[#261D14] shadow-[0_4px_14px_rgba(35,32,36,0.22)] whitespace-nowrap">
                   J. von Neumann
                 </span>
               </motion.div>
