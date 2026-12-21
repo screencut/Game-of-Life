@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { motion } from 'motion/react';
+import { motion, useScroll, useTransform } from 'motion/react';
 import {
   Play,
   Pause,
@@ -27,6 +27,9 @@ import { Pattern, Theme } from './types';
 import { PATTERNS } from './patterns';
 import { translations } from './translations';
 import heroSketchImg from './assets/images/hero_nautilus_spiral_clean_1797751884630.jpg';
+import heroBustUlam from './assets/images/hero_bust_ulam_cutout_v2.png';
+import heroBustConway from './assets/images/hero_bust_conway_cutout_v2.png';
+import heroBustVonNeumann from './assets/images/hero_bust_vonneumann_cutout_v2.png';
 import treatisePlateImg from './assets/images/treatise_organic_emergence_1797747534034.jpg';
 
 interface Quest {
@@ -45,6 +48,23 @@ type ArchiveFilter = 'all' | 'spaceship' | 'oscillator' | 'methuselah' | 'metapi
 export default function App() {
   const canvasRef = useRef<GameCanvasHandle | null>(null);
   const autoPlayTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const heroRef = useRef<HTMLElement | null>(null);
+
+  const { scrollYProgress: heroScrollProgress } = useScroll({
+    target: heroRef,
+    offset: ['start start', 'end start'],
+  });
+  // Pronounced layered depth parallax + antique desk nameplates sliding up smoothly on scroll
+  const spiralParallaxY = useTransform(heroScrollProgress, [0, 1], [0, 145]);
+  const spiralParallaxScale = useTransform(heroScrollProgress, [0, 1], [1, 1.07]);
+  const ulamParallaxY = useTransform(heroScrollProgress, [0, 1], [0, 26]);
+  const ulamParallaxX = useTransform(heroScrollProgress, [0, 1], [0, -52]);
+  const vonNeumannParallaxY = useTransform(heroScrollProgress, [0, 1], [0, 30]);
+  const vonNeumannParallaxX = useTransform(heroScrollProgress, [0, 1], [0, 48]);
+  const conwayParallaxY = useTransform(heroScrollProgress, [0, 1], [0, -46]);
+  const conwayParallaxScale = useTransform(heroScrollProgress, [0, 1], [1, 1.04]);
+  const plaqueOpacity = useTransform(heroScrollProgress, [0.03, 0.22], [0, 1]);
+  const plaqueY = useTransform(heroScrollProgress, [0.03, 0.22], [22, 0]);
 
   const [language, setLanguage] = useState<'pl' | 'en'>('en');
   const [theme] = useState<Theme>('light');
@@ -475,18 +495,20 @@ export default function App() {
       />
 
       <main>
-        {/* HERO — Seamless Full-Width Nautilus Spiral Ribbon & Mixed-Typography Title */}
+        {/* HERO — Layered Parallax: Softened Nautilus Spiral + Archival Pioneer Busts Trio */}
         <section
+          ref={heroRef}
           id="hero-section"
-          className="relative min-h-[680px] lg:min-h-[780px] flex items-center bg-[#F4F1EA] border-b border-[#DCD6CA] overflow-hidden pt-16"
+          className="relative min-h-[700px] lg:min-h-[780px] flex items-center bg-[#F4F1EA] border-b border-[#DCD6CA] overflow-hidden pt-16"
         >
-          {/* Seamless Full-Width Spiral & Lattice Layer extending under the transparent header */}
+          {/* Layer 1: Full-Width Nautilus Spiral shifted slightly left with bleed margins so zero seam appears during parallax */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+            style={{ y: spiralParallaxY, scale: spiralParallaxScale }}
             aria-hidden="true"
-            className="pointer-events-none select-none absolute inset-0 overflow-hidden"
+            className="pointer-events-none select-none absolute -inset-x-[4%] -top-[10%] bottom-[-6%] overflow-hidden will-change-transform"
           >
             <img
               src={heroSketchImg}
@@ -494,14 +516,83 @@ export default function App() {
               referrerPolicy="no-referrer"
               style={{
                 maskImage:
-                  'linear-gradient(to right, transparent 0%, rgba(0,0,0,0.08) 26%, rgba(0,0,0,0.58) 46%, rgba(0,0,0,0.96) 66%, black 100%)',
+                  'linear-gradient(to right, transparent 2%, rgba(0,0,0,0.22) 18%, rgba(0,0,0,0.68) 40%, rgba(0,0,0,0.95) 62%, black 100%)',
                 WebkitMaskImage:
-                  'linear-gradient(to right, transparent 0%, rgba(0,0,0,0.08) 26%, rgba(0,0,0,0.58) 46%, rgba(0,0,0,0.96) 66%, black 100%)',
+                  'linear-gradient(to right, transparent 2%, rgba(0,0,0,0.22) 18%, rgba(0,0,0,0.68) 40%, rgba(0,0,0,0.95) 62%, black 100%)',
               }}
-              className="w-full h-full object-cover object-[76%_center] mix-blend-multiply brightness-[1.05] contrast-[1.10] opacity-28 sm:opacity-65 lg:opacity-96"
+              className="w-full h-full object-cover object-[66%_center] mix-blend-multiply brightness-[1.11] contrast-[1.06] opacity-26 sm:opacity-50 lg:opacity-[0.72]"
             />
-            <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#F4F1EA] to-transparent opacity-60" />
+            <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#F4F1EA] to-transparent opacity-60" />
           </motion.div>
+
+          {/* Layer 2: Foreground Archival Pioneer Busts — enlarged to LIFE baseline, smooth full shoulders, right bust cropped cleanly at viewport edge */}
+          <div
+            aria-hidden="true"
+            className="hidden md:block pointer-events-none select-none absolute inset-x-0 bottom-0 z-[5] overflow-hidden"
+          >
+            <div className="relative ml-auto w-[560px] lg:w-[740px] xl:w-[860px] h-[365px] lg:h-[445px] xl:h-[470px] opacity-95 lg:opacity-100">
+              {/* Stanisław Ulam — rear-left */}
+              <motion.img
+                src={heroBustUlam}
+                alt="Stanisław Ulam"
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.75, delay: 0.14, ease: [0.16, 1, 0.3, 1] }}
+                style={{ y: ulamParallaxY, x: ulamParallaxX }}
+                className="absolute bottom-[-34px] left-[2%] lg:left-[4%] xl:left-[7%] h-[90%] lg:h-[92%] w-auto object-contain object-bottom z-10 will-change-transform"
+              />
+
+              {/* John von Neumann — rear-right, intentionally cropped flush off the right viewport edge */}
+              <motion.img
+                src={heroBustVonNeumann}
+                alt="John von Neumann"
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.75, delay: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                style={{ y: vonNeumannParallaxY, x: vonNeumannParallaxX }}
+                className="absolute bottom-[-36px] right-[-44px] lg:right-[-48px] xl:right-[-52px] h-[91%] lg:h-[93%] w-auto object-contain object-bottom z-10 will-change-transform"
+              />
+
+              {/* John Horton Conway — center-front hero figure, full wide shoulders & harmonious proportions */}
+              <motion.img
+                src={heroBustConway}
+                alt="John Horton Conway"
+                initial={{ opacity: 0, y: 24 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.8, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
+                style={{ y: conwayParallaxY, scale: conwayParallaxScale }}
+                className="absolute bottom-[-54px] left-[48%] -translate-x-1/2 h-[96%] lg:h-[98%] w-auto object-contain object-bottom origin-bottom z-20 will-change-transform"
+              />
+
+              {/* Tiny antique desk nameplates gliding up gently on scroll beneath each pioneer */}
+              <motion.div
+                style={{ opacity: plaqueOpacity, y: plaqueY, x: ulamParallaxX }}
+                className="absolute bottom-3 left-[15%] lg:left-[17%] xl:left-[19%] -translate-x-1/2 z-30 will-change-transform"
+              >
+                <span className="inline-flex items-center px-2.5 py-[2px] rounded-[2px] bg-[#F5EFE2]/95 border border-[#8E7958]/70 ring-1 ring-inset ring-[#CBB99B]/65 font-serif text-[11px] font-medium tracking-[0.07em] text-[#352A1E] shadow-[0_3px_10px_rgba(35,32,36,0.16)] whitespace-nowrap">
+                  S. Ulam
+                </span>
+              </motion.div>
+
+              <motion.div
+                style={{ opacity: plaqueOpacity, y: plaqueY }}
+                className="absolute bottom-3 left-[48%] -translate-x-1/2 z-30 will-change-transform"
+              >
+                <span className="inline-flex items-center px-2.5 py-[2px] rounded-[2px] bg-[#F5EFE2]/95 border border-[#8E7958]/70 ring-1 ring-inset ring-[#CBB99B]/65 font-serif text-[11px] font-medium tracking-[0.07em] text-[#352A1E] shadow-[0_3px_10px_rgba(35,32,36,0.16)] whitespace-nowrap">
+                  J. Conway
+                </span>
+              </motion.div>
+
+              <motion.div
+                style={{ opacity: plaqueOpacity, y: plaqueY, x: vonNeumannParallaxX }}
+                className="absolute bottom-3 right-[8%] lg:right-[10%] xl:right-[11%] z-30 will-change-transform"
+              >
+                <span className="inline-flex items-center px-2.5 py-[2px] rounded-[2px] bg-[#F5EFE2]/95 border border-[#8E7958]/70 ring-1 ring-inset ring-[#CBB99B]/65 font-serif text-[11px] font-medium tracking-[0.07em] text-[#352A1E] shadow-[0_3px_10px_rgba(35,32,36,0.16)] whitespace-nowrap">
+                  J. von Neumann
+                </span>
+              </motion.div>
+            </div>
+          </div>
 
           {/* Left Typographic Column — grand mixed-font title, understated serif subtitle, concise Conway note */}
           <div className="relative z-10 w-full px-6 sm:px-10 lg:px-14 py-16 md:py-24">
