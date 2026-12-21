@@ -14,7 +14,12 @@ import {
   pushHistoryState,
   undoHistoryState,
   redoHistoryState,
+  cloneSimSnapshot,
+  pushSimSnapshot,
+  stepBackSimTimeline,
+  stepForwardSimTimeline,
   type GridHistoryState,
+  type SimulationTimeline,
 } from '../game/automata';
 
 interface GameCanvasProps {
@@ -23,6 +28,7 @@ interface GameCanvasProps {
   onStatsChange: (generation: number, population: number) => void;
   onZoomChange?: (zoom: number) => void;
   onHistoryChange?: (canUndo: boolean, canRedo: boolean) => void;
+  onStepHistoryChange?: (canStepBack: boolean) => void;
   activePatternId?: string;
   labels?: {
     modeDraw: string;
@@ -37,6 +43,7 @@ export interface GameCanvasHandle {
   clear: () => void;
   randomize: () => void;
   stepForward: () => void;
+  stepBackward: () => void;
   undo: () => void;
   redo: () => void;
   setPlayState: (play: boolean) => void;
@@ -48,7 +55,7 @@ export interface GameCanvasHandle {
 const MAX_EXTRUDED_CELLS = 900;
 
 export const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(
-  ({ theme, viewMode, onStatsChange, onZoomChange, onHistoryChange, labels }, ref) => {
+  ({ theme, viewMode, onStatsChange, onZoomChange, onHistoryChange, onStepHistoryChange, labels }, ref) => {
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
     const containerRef = useRef<HTMLDivElement | null>(null);
 
@@ -74,6 +81,10 @@ export const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(
     const historyRef = useRef<GridHistoryState>({
       past: [],
       present: new Set(),
+      future: [],
+    });
+    const simTimelineRef = useRef<SimulationTimeline>({
+      past: [],
       future: [],
     });
 
@@ -118,6 +129,16 @@ export const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(
       onHistoryChange?.(historyRef.current.past.length > 0, historyRef.current.future.length > 0);
     }, [onHistoryChange]);
 
+    const emitStepHistoryState = useCallback(() => {
+      onStepHistoryChange?.(simTimelineRef.current.past.length > 0);
+    }, [onStepHistoryChange]);
+
+    const resetSimTimeline = useCallback(() => {
+      if (simTimelineRef.current.past.length === 0 && simTimelineRef.current.future.length === 0) return;
+      simTimelineRef.current = { past: [], future: [] };
+      emitStepHistoryState();
+    }, [emitStepHistoryState]);
+
     const applyGridSnapshot = useCallback((snapshot: ReadonlySet<string>) => {
       const nextAlive = new Set(snapshot);
       const nextAges = new Map<string, number>();
@@ -133,15 +154,17 @@ export const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(
       if (historyRef.current.past.length === 0) return;
       historyRef.current = undoHistoryState(historyRef.current);
       applyGridSnapshot(historyRef.current.present);
+      resetSimTimeline();
       emitHistoryState();
-    }, [applyGridSnapshot, emitHistoryState]);
+    }, [applyGridSnapshot, emitHistoryState, resetSimTimeline]);
 
     const redo = useCallback(() => {
       if (historyRef.current.future.length === 0) return;
       historyRef.current = redoHistoryState(historyRef.current);
       applyGridSnapshot(historyRef.current.present);
+      resetSimTimeline();
       emitHistoryState();
-    }, [applyGridSnapshot, emitHistoryState]);
+    }, [applyGridSnapshot, emitHistoryState, resetSimTimeline]);
 
     useEffect(() => {
       viewModeRef.current = viewMode;
@@ -231,7 +254,9 @@ export const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(
         cellAgesRef.current = newAges;
         aliveCellsRef.current = newAlive;
         historyRef.current = { past: [], present: new Set(newAlive), future: [] };
+        simTimelineRef.current = { past: [], future: [] };
         emitHistoryState();
+        emitStepHistoryState();
         setAliveCells(newAlive);
         setGeneration(0);
         setIsPlaying(false);
@@ -241,7 +266,7 @@ export const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(
         cameraRef.current.offsetY = 0;
         notifyZoom(nextZoom);
       },
-      [notifyZoom, emitHistoryState]
+      [notifyZoom, emitHistoryState, emitStepHistoryState]
     );
 
     const randomize = useCallback(() => {
@@ -259,28 +284,57 @@ export const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(
       deadCellsHistoryRef.current.clear();
       cellAgesRef.current = newAges;
       historyRef.current = pushHistoryState(historyRef.current, newAlive);
+      simTimelineRef.current = { past: [], future: [] };
       emitHistoryState();
+      emitStepHistoryState();
       aliveCellsRef.current = newAlive;
       setAliveCells(newAlive);
       setGeneration(0);
       setIsPlaying(false);
-    }, [emitHistoryState]);
+    }, [emitHistoryState, emitStepHistoryState]);
 
     const clear = useCallback(() => {
       const empty = new Set<string>();
       historyRef.current = pushHistoryState(historyRef.current, empty);
+      simTimelineRef.current = { past: [], future: [] };
       emitHistoryState();
+      emitStepHistoryState();
       aliveCellsRef.current = empty;
       setAliveCells(empty);
       cellAgesRef.current.clear();
       setGeneration(0);
       setIsPlaying(false);
       deadCellsHistoryRef.current.clear();
-    }, [emitHistoryState]);
+    }, [emitHistoryState, emitStepHistoryState]);
 
     const stepForward = useCallback(() => {
       const current = aliveCellsRef.current;
+      const currentSnapshot = cloneSimSnapshot(current, cellAgesRef.current, generationRef.current);
+
+      // Replay exact future snapshot when advancing after stepping backward
+      if (simTimelineRef.current.future.length > 0) {
+        const result = stepForwardSimTimeline(simTimelineRef.current, currentSnapshot);
+        if (result) {
+          simTimelineRef.current = result.timeline;
+          deadCellsHistoryRef.current.clear();
+          current.forEach((cellKey) => {
+            if (!result.snapshot.cells.has(cellKey)) {
+              deadCellsHistoryRef.current.set(cellKey, 0.85);
+            }
+          });
+          cellAgesRef.current = result.snapshot.ages;
+          aliveCellsRef.current = result.snapshot.cells;
+          generationRef.current = result.snapshot.generation;
+          setAliveCells(result.snapshot.cells);
+          setGeneration(result.snapshot.generation);
+          emitStepHistoryState();
+          return;
+        }
+      }
+
       if (current.size === 0) return;
+
+      simTimelineRef.current = pushSimSnapshot(simTimelineRef.current, currentSnapshot);
 
       const nextAlive = stepConway(current);
       const nextAges = new Map<string, number>();
@@ -306,9 +360,33 @@ export const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(
         }
       }
 
+      const nextGen = generationRef.current + 1;
+      aliveCellsRef.current = nextAlive;
+      generationRef.current = nextGen;
       setAliveCells(nextAlive);
-      setGeneration((prev) => prev + 1);
-    }, []);
+      setGeneration(nextGen);
+      emitStepHistoryState();
+    }, [emitStepHistoryState]);
+
+    const stepBackward = useCallback(() => {
+      if (simTimelineRef.current.past.length === 0) return;
+      const currentSnapshot = cloneSimSnapshot(
+        aliveCellsRef.current,
+        cellAgesRef.current,
+        generationRef.current
+      );
+      const result = stepBackSimTimeline(simTimelineRef.current, currentSnapshot);
+      if (!result) return;
+
+      simTimelineRef.current = result.timeline;
+      deadCellsHistoryRef.current.clear();
+      cellAgesRef.current = result.snapshot.ages;
+      aliveCellsRef.current = result.snapshot.cells;
+      generationRef.current = result.snapshot.generation;
+      setAliveCells(result.snapshot.cells);
+      setGeneration(result.snapshot.generation);
+      emitStepHistoryState();
+    }, [emitStepHistoryState]);
 
     const setPlayState = useCallback((play: boolean) => {
       setIsPlaying(play);
@@ -694,6 +772,7 @@ export const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(
       clear,
       randomize,
       stepForward,
+      stepBackward,
       undo,
       redo,
       setPlayState,
@@ -868,6 +947,7 @@ export const GameCanvas = forwardRef<GameCanvasHandle, GameCanvasProps>(
     const handleMouseUp = () => {
       if (drawStateRef.current.isDrawing && drawStateRef.current.strokeChanged) {
         historyRef.current = pushHistoryState(historyRef.current, aliveCellsRef.current);
+        resetSimTimeline();
         emitHistoryState();
       }
       cameraRef.current.isPanning = false;

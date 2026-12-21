@@ -3,6 +3,7 @@ import { motion, useScroll, useTransform } from 'motion/react';
 import {
   Play,
   Pause,
+  ChevronLeft,
   ChevronRight,
   Sparkles,
   Trash2,
@@ -77,6 +78,7 @@ export default function App() {
   const [activePatternId, setActivePatternId] = useState<string | undefined>('glider');
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
+  const [canStepBack, setCanStepBack] = useState(false);
 
   const [currentQuestIndex, setCurrentQuestIndex] = useState<number>(0);
   const [questStatus, setQuestStatus] = useState<'idle' | 'loaded' | 'success' | 'failed'>('idle');
@@ -269,6 +271,11 @@ export default function App() {
     canvasRef.current?.stepForward();
   };
 
+  const handleStepBack = () => {
+    clearAutoPlayTimer();
+    canvasRef.current?.stepBackward();
+  };
+
   const handleClear = () => {
     clearAutoPlayTimer();
     setActivePatternId(undefined);
@@ -309,6 +316,10 @@ export default function App() {
     setCanRedo(redoAvailable);
   }, []);
 
+  const handleStepHistoryChange = useCallback((stepBackAvailable: boolean) => {
+    setCanStepBack(stepBackAvailable);
+  }, []);
+
   const handleStatsChange = useCallback((gen: number, _pop: number) => {
     setGeneration(gen);
   }, []);
@@ -347,7 +358,7 @@ export default function App() {
     }
   };
 
-  // Load the complete working experiment straight onto the board, scroll down, and auto-start playback
+  // Load the starting experiment pattern onto the board paused, ready for manual Start or stepping
   const handleVerifyQuest = () => {
     clearAutoPlayTimer();
     const quest = currentQuests[currentQuestIndex];
@@ -375,10 +386,6 @@ export default function App() {
       if (quest.id === 'quest-2') {
         canvasRef.current.setZoom(14);
       }
-      autoPlayTimerRef.current = setTimeout(() => {
-        setIsPlaying(true);
-        canvasRef.current?.setPlayState(true);
-      }, 420);
     }
     scrollToSection('laboratory-canvas-section');
   };
@@ -907,12 +914,12 @@ export default function App() {
           {/* Primary Controls + Tempo & Zoom Sliders + Clear Interaction Hints ABOVE the Board */}
           <div className="w-full px-5 sm:px-10 lg:px-14 py-5 bg-[#F8F5EF] border-b border-[#DCD6CA] space-y-4">
             <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
-              {/* Primary Action Controls + Undo/Redo */}
+              {/* Primary Action Controls: Start, Step Back/Forward, Random Seed, Drawing Undo/Redo, Clear */}
               <div className="flex flex-wrap xl:flex-nowrap items-center gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={togglePlay}
-                  className={`inline-flex items-center gap-2 px-6 py-2.5 rounded-lg font-sans text-[15px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`inline-flex items-center gap-2 px-5 sm:px-6 py-2.5 rounded-lg font-sans text-[15px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
                     isPlaying
                       ? 'bg-[#232024] hover:bg-[#383339] text-[#F7F3EE]'
                       : 'bg-[#9B1736] hover:bg-[#7F122C] text-[#F7F3EE]'
@@ -922,18 +929,50 @@ export default function App() {
                   <span>{isPlaying ? t.pauseBtn : t.playBtn}</span>
                 </button>
 
+                <div
+                  role="group"
+                  aria-label={`${t.stepBackTitle} / ${t.stepForwardTitle}`}
+                  className="inline-flex items-stretch rounded-lg border border-[#C9C2B3] bg-[#F4F1EA] divide-x divide-[#D4CEC2] overflow-hidden shrink-0"
+                >
+                  <button
+                    type="button"
+                    data-testid="step-back-btn"
+                    onClick={handleStepBack}
+                    disabled={isPlaying || !canStepBack}
+                    title={t.stepBackTitle}
+                    aria-label={t.stepBackTitle}
+                    className="inline-flex items-center gap-1 px-3 sm:px-3.5 py-2.5 text-[#232024] hover:bg-[#EBE6DB] text-[15px] font-medium disabled:opacity-35 disabled:hover:bg-transparent transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    <ChevronLeft size={17} />
+                    <span>{t.stepBtn}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid="step-forward-btn"
+                    onClick={handleStep}
+                    disabled={isPlaying}
+                    title={t.stepForwardTitle}
+                    aria-label={t.stepForwardTitle}
+                    className="inline-flex items-center gap-1 px-3 sm:px-3.5 py-2.5 text-[#232024] hover:bg-[#EBE6DB] text-[15px] font-medium disabled:opacity-40 disabled:hover:bg-transparent transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    <span>{t.stepBtn}</span>
+                    <ChevronRight size={17} />
+                  </button>
+                </div>
+
                 <button
                   type="button"
-                  onClick={handleStep}
-                  disabled={isPlaying}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg border border-[#C9C2B3] bg-[#F4F1EA] hover:border-[#232024] text-[#232024] text-[15px] font-medium disabled:opacity-40 transition-colors cursor-pointer whitespace-nowrap"
+                  onClick={handleRandomize}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[#D4CEC2] bg-[#F4F1EA] hover:border-[#9B1736]/60 text-[#232024] text-[15px] transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  <ChevronRight size={17} />
-                  <span>{t.stepBtn}</span>
+                  <Sparkles size={15} className="text-[#9B1736]" />
+                  <span>{t.seedBtn}</span>
                 </button>
 
                 <button
                   type="button"
+                  data-testid="undo-draw-btn"
                   onClick={() => canvasRef.current?.undo()}
                   disabled={!canUndo}
                   title={`${t.undoBtn} (Ctrl+Z)`}
@@ -945,6 +984,7 @@ export default function App() {
 
                 <button
                   type="button"
+                  data-testid="redo-draw-btn"
                   onClick={() => canvasRef.current?.redo()}
                   disabled={!canRedo}
                   title={`${t.redoBtn} (Ctrl+Y)`}
@@ -952,15 +992,6 @@ export default function App() {
                   className="inline-flex items-center justify-center w-10 h-10 rounded-lg border border-[#D4CEC2] bg-[#F4F1EA] hover:border-[#232024] text-[#232024] disabled:opacity-35 transition-colors cursor-pointer shrink-0"
                 >
                   <Redo2 size={16} />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleRandomize}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[#D4CEC2] bg-[#F4F1EA] hover:border-[#9B1736]/60 text-[#232024] text-[15px] transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  <Sparkles size={15} className="text-[#9B1736]" />
-                  <span>{t.seedBtn}</span>
                 </button>
 
                 <button
@@ -1070,6 +1101,7 @@ export default function App() {
               onStatsChange={handleStatsChange}
               onZoomChange={handleCanvasZoomUpdate}
               onHistoryChange={handleHistoryChange}
+              onStepHistoryChange={handleStepHistoryChange}
               activePatternId={activePatternId}
               labels={{
                 modeDraw: t.modeDraw,

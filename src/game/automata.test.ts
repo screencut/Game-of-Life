@@ -147,3 +147,64 @@ test('grid history supports push, undo, redo, branch reset, and max cap', () => 
   assert.equal(capped.past.length, 4);
 });
 
+test('simulation timeline supports multi-step backward/forward with ages, generation, and cap', async () => {
+  const {
+    cloneSimSnapshot,
+    pushSimSnapshot,
+    stepBackSimTimeline,
+    stepForwardSimTimeline,
+  } = await import('./automata');
+
+  let timeline = { past: [], future: [] } as {
+    past: ReturnType<typeof cloneSimSnapshot>[];
+    future: ReturnType<typeof cloneSimSnapshot>[];
+  };
+
+  let current = cloneSimSnapshot(new Set(['-1,0', '0,0', '1,0']), new Map([['-1,0', 1], ['0,0', 1], ['1,0', 1]]), 0);
+
+  // Advance 5 generations
+  for (let g = 0; g < 5; g++) {
+    timeline = pushSimSnapshot(timeline, current);
+    const nextCells = stepConway(current.cells);
+    const nextAges = new Map<string, number>();
+    nextCells.forEach((k) => nextAges.set(k, (current.ages.get(k) || 0) + 1));
+    current = cloneSimSnapshot(nextCells, nextAges, current.generation + 1);
+  }
+  assert.equal(current.generation, 5);
+  assert.equal(timeline.past.length, 5);
+
+  // Step back 3 times (5 -> 4 -> 3 -> 2)
+  for (let i = 0; i < 3; i++) {
+    const res = stepBackSimTimeline(timeline, current);
+    assert.ok(res);
+    timeline = res.timeline;
+    current = res.snapshot;
+  }
+  assert.equal(current.generation, 2);
+  assert.equal(timeline.past.length, 2);
+  assert.equal(timeline.future.length, 3);
+  assert.deepEqual([...current.cells].sort(), ['-1,0', '0,0', '1,0']);
+
+  // Step forward 2 times (2 -> 3 -> 4)
+  for (let i = 0; i < 2; i++) {
+    const res = stepForwardSimTimeline(timeline, current);
+    assert.ok(res);
+    timeline = res.timeline;
+    current = res.snapshot;
+  }
+  assert.equal(current.generation, 4);
+  assert.equal(timeline.past.length, 4);
+  assert.equal(timeline.future.length, 1);
+
+  // Pushing a new computed step clears future branch
+  timeline = pushSimSnapshot(timeline, current);
+  assert.equal(timeline.future.length, 0);
+
+  // Max entries cap works
+  let capped = { past: [], future: [] } as typeof timeline;
+  for (let i = 0; i < 10; i++) {
+    capped = pushSimSnapshot(capped, cloneSimSnapshot(new Set([`${i},0`]), new Map(), i), 3);
+  }
+  assert.equal(capped.past.length, 3);
+  assert.equal(capped.past[0].generation, 7);
+});

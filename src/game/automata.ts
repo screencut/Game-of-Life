@@ -215,3 +215,70 @@ export function redoHistoryState(history: GridHistoryState): GridHistoryState {
   };
 }
 
+export interface SimulationSnapshot {
+  cells: Set<CellKey>;
+  ages: Map<CellKey, number>;
+  generation: number;
+}
+
+export interface SimulationTimeline {
+  past: SimulationSnapshot[];
+  future: SimulationSnapshot[];
+}
+
+export function cloneSimSnapshot(
+  cells: ReadonlySet<CellKey>,
+  ages: ReadonlyMap<CellKey, number>,
+  generation: number
+): SimulationSnapshot {
+  return {
+    cells: new Set(cells),
+    ages: new Map(ages),
+    generation,
+  };
+}
+
+export function pushSimSnapshot(
+  timeline: SimulationTimeline,
+  snapshot: SimulationSnapshot,
+  maxEntries = 300
+): SimulationTimeline {
+  const nextPast = [...timeline.past, cloneSimSnapshot(snapshot.cells, snapshot.ages, snapshot.generation)];
+  if (nextPast.length > maxEntries) {
+    nextPast.splice(0, nextPast.length - maxEntries);
+  }
+  return {
+    past: nextPast,
+    future: [],
+  };
+}
+
+export function stepBackSimTimeline(
+  timeline: SimulationTimeline,
+  current: SimulationSnapshot
+): { timeline: SimulationTimeline; snapshot: SimulationSnapshot } | null {
+  if (timeline.past.length === 0) return null;
+  const previous = timeline.past[timeline.past.length - 1];
+  return {
+    timeline: {
+      past: timeline.past.slice(0, -1),
+      future: [cloneSimSnapshot(current.cells, current.ages, current.generation), ...timeline.future],
+    },
+    snapshot: cloneSimSnapshot(previous.cells, previous.ages, previous.generation),
+  };
+}
+
+export function stepForwardSimTimeline(
+  timeline: SimulationTimeline,
+  current: SimulationSnapshot
+): { timeline: SimulationTimeline; snapshot: SimulationSnapshot } | null {
+  if (timeline.future.length === 0) return null;
+  const [next, ...rest] = timeline.future;
+  return {
+    timeline: {
+      past: [...timeline.past, cloneSimSnapshot(current.cells, current.ages, current.generation)],
+      future: rest,
+    },
+    snapshot: cloneSimSnapshot(next.cells, next.ages, next.generation),
+  };
+}

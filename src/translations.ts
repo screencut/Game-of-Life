@@ -56,6 +56,8 @@ export interface TranslationSet {
   playBtn: string;
   pauseBtn: string;
   stepBtn: string;
+  stepBackTitle: string;
+  stepForwardTitle: string;
   seedBtn: string;
   clearBtn: string;
   tempoLabel: string;
@@ -308,6 +310,8 @@ export const translations: Record<'pl' | 'en', TranslationSet> = {
     playBtn: "Start",
     pauseBtn: "Pauza",
     stepBtn: "Krok",
+    stepBackTitle: "Krok wstecz (1 generacja)",
+    stepForwardTitle: "Krok naprzód (1 generacja)",
     seedBtn: "Losowe ziarno",
     clearBtn: "Wyczyść",
     tempoLabel: "Tempo",
@@ -433,12 +437,12 @@ export const translations: Record<'pl' | 'en', TranslationSet> = {
     reloadBtn: "Załaduj pusty / niepełny szkic",
     instructionsLabel: "Instrukcja",
     successCriterionLabel: "Kryterium sukcesu",
-    verifyBtn: "Załaduj i uruchom na planszy",
+    verifyBtn: "Załaduj na planszę",
     logSuccess: "Osiągnięcie potwierdzone",
     logFailure: "Wymagana korekta",
     logNote: "Notatka laboratoryjna",
     feedQuestLoadedReady:
-      "Układ jest już załadowany i uruchomiony na planszy poniżej — obserwuj, jak rozwija się na żywo (możesz też przełączyć na Widok 3D).",
+      "Układ jest załadowany w pozycji startowej na planszy poniżej — kliknij Start albo steruj krok po kroku (możesz też przełączyć na Widok 3D).",
 
     treatisePart: "Część III · Rozprawa",
     treatiseTitle: "Mechanika Wyłaniania Się Struktur",
@@ -496,19 +500,19 @@ export const translations: Record<'pl' | 'en', TranslationSet> = {
     quest1_desc:
       "Prosta linia zaledwie 10 żywych komórek zamienia się w hipnotyzujący, symetryczny oscylator oddychający nieprzerwanie w cyklu 15 pokoleń.",
     quest1_instructions:
-      "Kliknij „Załaduj i uruchom na planszy”, aby położyć 10 komórek w jednym rzędzie i zobaczyć, jak rozkwitają w wieczny rytm — w 2D i 3D.",
+      "Kliknij „Załaduj na planszę”, aby ustawić 10 komórek w jednym rzędzie, a następnie uruchom Start lub przewijaj krok po kroku — w 2D i 3D.",
     quest1_success: "Aktywna, cyklicznie pulsująca struktura o okresie 15 generacji.",
     quest2_title: "Eksplozja R-pentomino",
     quest2_desc:
       "Zaledwie 5 komórek inicjuje gwałtowną reakcję łańcuchową trwającą 1103 pokolenia — rodząc szybowce, oscylatory i całe galaktyki form.",
     quest2_instructions:
-      "Załaduj i uruchom 5-komórkowe ziarno R-pentomino (lub w szkicu ręcznym dołóż brakującą komórkę po lewej stronie), aby wywołać lawinowy rozrost.",
+      "Załaduj początkowe 5-komórkowe ziarno R-pentomino (lub w szkicu ręcznym dołóż brakującą komórkę po lewej stronie), a potem kliknij Start albo idź krok po kroku.",
     quest2_success: "Kolonia żyje i rozrasta się daleko poza układ początkowy.",
     quest3_title: "Lot Szybowca",
     quest3_desc:
       "Szybowiec (Glider) to statek kosmiczny przesuwający się po przekątnej co 4 generacje.",
     quest3_instructions:
-      "Załaduj i uruchom gotowego szybowca, aby obserwować jego diagonalny lot poza współrzędne (3, 3).",
+      "Załaduj gotowego szybowca w pozycji startowej i kliknij Start lub użyj przycisków kroku, aby prześledzić jego lot poza współrzędne (3, 3).",
     quest3_success: "Szybowiec ukończony — przekroczył współrzędne (3, 3).",
 
     feedQuest1Init:
@@ -622,6 +626,8 @@ export const translations: Record<'pl' | 'en', TranslationSet> = {
     playBtn: "Start",
     pauseBtn: "Pause",
     stepBtn: "Step",
+    stepBackTitle: "Step backward (1 generation)",
+    stepForwardTitle: "Step forward (1 generation)",
     seedBtn: "Random seed",
     clearBtn: "Clear",
     tempoLabel: "Tempo",
@@ -747,12 +753,12 @@ export const translations: Record<'pl' | 'en', TranslationSet> = {
     reloadBtn: "Load partial draft to try manually",
     instructionsLabel: "Instructions",
     successCriterionLabel: "Success criterion",
-    verifyBtn: "Load & verify on board",
+    verifyBtn: "Load on board",
     logSuccess: "Achievement verified",
     logFailure: "Adjustment needed",
     logNote: "Laboratory note",
     feedQuestLoadedReady:
-      "Pattern loaded and running on the board below — watch it evolve live (and try switching to 3D View).",
+      "Pattern loaded in its starting position on the board below — click Start or step forward and back manually (and try switching to 3D View).",
 
     treatisePart: "Part III · Treatise",
     treatiseTitle: "The Mechanics of Emergence",
@@ -810,19 +816,19 @@ export const translations: Record<'pl' | 'en', TranslationSet> = {
     quest1_desc:
       "A plain horizontal line of 10 live cells blossoms into a hypnotic symmetric oscillator breathing endlessly in a 15-generation cycle.",
     quest1_instructions:
-      "Click 'Load & verify on board' to launch a straight row of 10 cells and watch it unfold into perpetual motion in both 2D and 3D.",
+      "Click 'Load on board' to place a straight row of 10 cells in its starting position, then press Start or step through it manually in 2D and 3D.",
     quest1_success: "Active periodic structure cycling cleanly every 15 generations.",
     quest2_title: "R-Pentomino Eruption",
     quest2_desc:
       "Just 5 live cells ignite a sprawling chain reaction lasting 1,103 generations — spawning gliders, oscillators, and evolving galaxies.",
     quest2_instructions:
-      "Load and run the 5-cell R-pentomino seed (or add the missing left cell in the partial draft) to trigger an explosive cascade of form.",
+      "Load the 5-cell R-pentomino seed in its starting position (or add the missing left cell in the partial draft), then press Start or step through it manually.",
     quest2_success: "The colony erupts far beyond its original 5-cell footprint.",
     quest3_title: "Glider Flight",
     quest3_desc:
       "The Glider travels diagonally across the plane, repeating its shape every 4 generations.",
     quest3_instructions:
-      "Load and run the complete Glider to watch it sail diagonally past (3, 3).",
+      "Load the Glider in its starting position and press Start or step through it to watch it sail diagonally past (3, 3).",
     quest3_success: "Glider completed and sailed past (3, 3).",
 
     feedQuest1Init:
